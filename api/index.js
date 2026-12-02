@@ -9,7 +9,7 @@ const app = express();
 
 app.use(express.json({
   verify: (req, res, buf) => {
-    req.rawBody = buf.toString();
+    req.rawBody = buf;
   },
 }));
 

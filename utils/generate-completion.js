@@ -1,6 +1,6 @@
 import config from '../config/index.js';
 import { MOCK_TEXT_OK } from '../constants/mock.js';
-import { createCompletion, FINISH_REASON_STOP } from '../services/openai.js';
+import { createCompletion, readCompletion, FINISH_REASON_STOP } from '../services/openai.js';
 
 class Completion {
   text;
@@ -30,11 +30,7 @@ const generateCompletion = async ({
 }) => {
   if (config.APP_ENV !== 'production') return new Completion({ text: MOCK_TEXT_OK });
   const { data } = await createCompletion({ prompt });
-  const [choice] = data.choices;
-  return new Completion({
-    text: choice.text.trim(),
-    finishReason: choice.finish_reason,
-  });
+  return new Completion(readCompletion(data));
 };
 
 export default generateCompletion;

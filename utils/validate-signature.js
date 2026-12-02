@@ -16,9 +16,16 @@ const validateSignature = (
   body,
   secret,
   signature,
-) => safeCompare(
-  createHmac('SHA256', secret).update(body).digest(),
-  s2b(signature, 'base64'),
-);
+) => {
+  if ((!Buffer.isBuffer(body) && typeof body !== 'string')
+    || typeof secret !== 'string' || !secret.trim()
+    || typeof signature !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(signature)) {
+    return false;
+  }
+  return safeCompare(
+    createHmac('SHA256', secret).update(body).digest(),
+    s2b(signature, 'base64'),
+  );
+};
 
 export default validateSignature;

@@ -27,23 +27,31 @@ instance.interceptors.request.use((c) => {
 const createCompletion = ({
   model = config.OPENAI_COMPLETION_MODEL,
   prompt,
-  temperature = config.OPENAI_COMPLETION_TEMPERATURE,
   maxTokens = config.OPENAI_COMPLETION_MAX_TOKENS,
-  frequencyPenalty = config.OPENAI_COMPLETION_FREQUENCY_PENALTY,
-  presencePenalty = config.OPENAI_COMPLETION_PRESENCE_PENALTY,
-  stop = [
-    ` ${PARTICIPANT_AI}:`,
-    ` ${PARTICIPANT_HUMAN}:`,
-  ],
-}) => instance.post('/v1/completions', {
+}) => instance.post('/v1/responses', {
   model,
-  prompt,
-  temperature,
-  max_tokens: maxTokens,
-  frequency_penalty: frequencyPenalty,
-  presence_penalty: presencePenalty,
-  stop,
+  instructions: 'Respond only as the assistant. Do not write the human’s next turn or add speaker labels.',
+  input: prompt,
+  max_output_tokens: maxTokens,
+  store: false,
 });
+
+const readCompletion = (data) => {
+  const lengthLimited = data.status === 'incomplete'
+    && data.incomplete_details?.reason === 'max_output_tokens';
+  if (data.status !== 'completed' && !lengthLimited) {
+    throw new Error('OpenAI did not complete the text response');
+  }
+  const text = (data.output || [])
+    .filter((item) => item.type === 'message' && item.role === 'assistant')
+    .flatMap((item) => item.content || [])
+    .filter((part) => part.type === 'output_text' || part.type === 'refusal')
+    .map((part) => (part.type === 'refusal' ? part.refusal : part.text))
+    .join('\n')
+    .trim();
+  if (!text) throw new Error('OpenAI returned no text');
+  return { text, finishReason: lengthLimited ? FINISH_REASON_LENGTH : FINISH_REASON_STOP };
+};
 
 const createImage = ({
   prompt,
@@ -57,5 +65,6 @@ const createImage = ({
 
 export {
   createCompletion,
+  readCompletion,
   createImage,
 };
